@@ -15,6 +15,19 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+let dbReadyPromise = null;
+function initDbOnce() {
+  if (!dbReadyPromise) {
+    dbReadyPromise = db.ensureDbReady();
+  }
+  return dbReadyPromise;
+}
+
+app.use('/api', async (req, res, next) => {
+  await initDbOnce();
+  next();
+});
+
 // ============================================================================
 // Middleware Auth & Role
 // ============================================================================
@@ -361,9 +374,13 @@ app.use((err, req, res, next) => {
   return res.status(err.statusCode || 500).json({ success: false, message: err.message || 'Kesalahan server.' });
 });
 
-// Start server
-db.ensureDbReady().finally(() => {
-  app.listen(PORT, () => {
-    console.log(`Server Bakery POS berjalan di http://localhost:${PORT}`);
+// Start server (localhost / Render) & export app (Vercel serverless)
+if (require.main === module) {
+  initDbOnce().finally(() => {
+    app.listen(PORT, () => {
+      console.log(`Server Bakery POS berjalan di http://localhost:${PORT}`);
+    });
   });
-});
+}
+
+module.exports = app;
