@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BAKERY — Freshly Baked & Web Kasir POS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#home" class="brand">
+        <span class="brand-title">BAKERY</span>
+        <span class="brand-sub">Artisan Bakehouse</span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#home">Home</a>
+        <a href="#categories-section">Kategori</a>
+        <a href="#pos-section">Menu &amp; Kasir</a>
+        <a href="#operations-section">Riwayat &amp; Laporan</a>
+      </nav>
+
+      <div class="nav-actions">
+        <span id="dbStatusBadge" class="status-pill status-checking" title="Status Koneksi PostgreSQL">
+          Memeriksa DB...
+        </span>
+        <button id="authActionBtn" class="btn-outline" type="button">Login Kasir</button>
+        <a href="#pos-section" class="btn-pill">Order Now</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section id="home" class="hero">
+    <div class="hero-card">
+      <p class="eyebrow">FRESH FROM OUR OVEN</p>
+      <h1>Freshly Baked,<br />Just for You!</h1>
+      <p class="hero-desc">
+        Nikmati aneka roti manis lembut, croissant mentega renyah, kue pilihan,
+        serta kopi susu segar yang terhubung langsung dengan sistem kasir PostgreSQL.
+      </p>
+      <a href="#pos-section" class="btn-pill">Order Now</a>
+    </div>
+  </section>
+
+  <!-- Why Choose Us / Categories Showcase -->
+  <section id="categories-section" class="section section-cream">
+    <div class="container">
+      <div class="section-header">
+        <span class="wheat-mark">✦</span>
+        <h2>Why Choose Us?</h2>
+        <p>
+          Dipanggang segar setiap pagi dengan bahan pilihan berkualitas. Pilih kategori menu
+          favoritmu untuk langsung memesan atau memproses transaksi kasir.
+        </p>
+      </div>
+
+      <div id="categoryShowcaseGrid" class="category-grid">
+        <!-- Diisi dinamis dari GET /api/v1/categories -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Menu & Web Kasir (POS) -->
+  <section id="pos-section" class="section section-light">
+    <div class="container">
+      <div class="section-header">
+        <h2>Menu Toko &amp; Kasir (POS)</h2>
+        <p>
+          Daftar menu, harga, dan stok diambil secara langsung dari database PostgreSQL.
+        </p>
+      </div>
+
+      <div class="pos-layout">
+        <!-- Kolom Kiri: Katalog Menu -->
+        <div class="menu-panel">
+          <div class="menu-toolbar">
+            <div id="categoryFilterPills" class="filter-pills">
+              <button class="filter-pill active" data-category="all" type="button">Semua Menu</button>
+            </div>
+            <input
+              id="searchInput"
+              type="search"
+              class="search-input"
+              placeholder="Cari nama roti atau SKU..."
+              aria-label="Cari produk"
+            />
+          </div>
+
+          <div id="productGrid" class="product-grid">
+            <!-- Diisi dinamis dari GET /api/v1/products -->
+          </div>
+        </div>
+
+        <!-- Kolom Kanan: Panel Kasir -->
+        <aside class="cart-panel">
+          <div class="cart-header">
+            <div>
+              <h3>Keranjang Kasir</h3>
+              <p id="cashierInfoText" class="muted-small">Belum login (mode lihat menu)</p>
+            </div>
+            <button id="clearCartBtn" class="btn-text" type="button">Kosongkan</button>
+          </div>
+
+          <div id="cartItemsContainer" class="cart-items">
+            <div class="empty-state">
+              Keranjang masih kosong.<br />Pilih roti di sebelah kiri untuk memulai transaksi.
+            </div>
+          </div>
+
+          <div class="cart-summary">
+            <div class="summary-row">
+              <span>Total Item</span>
+              <strong id="cartTotalQty">0</strong>
+            </div>
+            <div class="summary-row summary-total">
+              <span>Total Bayar</span>
+              <strong id="cartTotalAmount">Rp 0</strong>
+            </div>
+
+            <div class="form-group">
+              <label for="paymentMethodSelect">Metode Pembayaran</label>
+              <select id="paymentMethodSelect" class="form-control">
+                <option value="CASH">CASH (Tunai)</option>
+                <option value="QRIS">QRIS</option>
+                <option value="DEBIT">DEBIT</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="paidAmountInput">Nominal Dibayar (Rp)</label>
+              <input
+                id="paidAmountInput"
+                type="number"
+                min="0"
+                step="500"
+                class="form-control"
+                placeholder="0"
+              />
+              <div class="quick-cash">
+                <button type="button" class="chip-btn" data-cash="exact">Uang Pas</button>
+                <button type="button" class="chip-btn" data-cash="50000">Rp 50rb</button>
+                <button type="button" class="chip-btn" data-cash="100000">Rp 100rb</button>
+              </div>
+            </div>
+
+            <div class="summary-row">
+              <span>Kembalian</span>
+              <strong id="changeAmountPreview">Rp 0</strong>
+            </div>
+
+            <div class="form-group">
+              <label for="txNotesInput">Catatan (Opsional)</label>
+              <input
+                id="txNotesInput"
+                type="text"
+                class="form-control"
+                placeholder="Contoh: Bungkus terpisah"
+              />
+            </div>
+
+            <button id="checkoutBtn" class="btn-pill btn-full" type="button">
+              Proses Pembayaran
+            </button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- Visit Us Today Banner (Mengikuti Referensi Desain) -->
+  <section class="section section-cream visit-section">
+    <div class="container visit-grid">
+      <div class="visit-copy">
+        <h2>Visit Us Today</h2>
+        <p>
+          Setiap roti dan pastry dibuat dalam batch kecil sepanjang hari agar selalu hangat
+          saat sampai di tangan pelanggan. Sistem kasir kami mencatat stok dan penjualan secara
+          atomik ke PostgreSQL.
+        </p>
+        <div class="visit-hours">
+          <div><strong>Jam Buka:</strong> 07.00 – 21.00 WIB</div>
+          <div><strong>Database:</strong> PostgreSQL 18 (ACID Transaction)</div>
+        </div>
+        <a href="#pos-section" class="btn-pill">Lihat Menu Hari Ini</a>
+      </div>
+      <div class="visit-gallery">
+        <img src="/images/menu/pc-003-cinnamon-roll.jpg" alt="Cinnamon Roll Bakery" />
+        <img src="/images/menu/ct-001-cheesecake.jpg" alt="Cheesecake Slice" />
+      </div>
+    </div>
+  </section>
+
+  <!-- Riwayat Transaksi, Laporan & Kelola Stok -->
+  <section id="operations-section" class="section section-light">
+    <div class="container">
+      <div class="section-header">
+        <h2>Riwayat, Laporan &amp; Kelola Stok</h2>
+        <p>Pantau transaksi kasir, laporan omzet harian, serta restock produk secara real-time.</p>
+      </div>
+
+      <div class="ops-tabs">
+        <button class="ops-tab active" data-tab="history" type="button">Riwayat Transaksi</button>
+        <button class="ops-tab" data-tab="reports" type="button">Laporan Penjualan (Admin)</button>
+        <button class="ops-tab" data-tab="inventory" type="button">Stok &amp; Tambah Produk (Admin)</button>
+      </div>
+
+      <!-- Tab: Riwayat Transaksi -->
+      <div id="tab-history" class="ops-panel active">
+        <div id="historyLockNotice" class="notice-box">
+          Silakan <strong>Login</strong> sebagai Kasir atau Admin untuk melihat dan mengelola riwayat transaksi.
+        </div>
+        <div id="historyContent" class="hidden">
+          <div class="panel-actions">
+            <button id="refreshHistoryBtn" class="btn-outline" type="button">Muat Ulang Riwayat</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Invoice</th>
+                  <th>Waktu</th>
+                  <th>Kasir</th>
+                  <th>Item</th>
+                  <th>Metode</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Laporan Penjualan -->
+      <div id="tab-reports" class="ops-panel">
+        <div id="reportsLockNotice" class="notice-box">
+          Fitur laporan penjualan khusus untuk akun <strong>ADMIN</strong>.
+        </div>
+        <div id="reportsContent" class="hidden">
+          <div class="stats-grid" id="reportStatsGrid"></div>
+
+          <div class="reports-two-col">
+            <div class="card-box">
+              <h4>Omzet Harian (v_daily_sales_summary)</h4>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Transaksi</th>
+                      <th>Item Terjual</th>
+                      <th>Omzet</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dailyReportBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card-box">
+              <h4>Produk Terlaris (v_top_selling_products)</h4>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Produk</th>
+                      <th>Kategori</th>
+                      <th>Terjual</th>
+                      <th>Pendapatan</th>
+                    </tr>
+                  </thead>
+                  <tbody id="topProductsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Kelola Stok & Tambah Produk -->
+      <div id="tab-inventory" class="ops-panel">
+        <div id="inventoryLockNotice" class="notice-box">
+          Fitur restock dan tambah produk khusus untuk akun <strong>ADMIN</strong>.
+        </div>
+        <div id="inventoryContent" class="hidden">
+          <div class="reports-two-col">
+            <div class="card-box">
+              <h4>Tambah Produk Baru</h4>
+              <form id="addProductForm" class="stack-form">
+                <div class="form-group">
+                  <label for="newProdCategory">Kategori</label>
+                  <select id="newProdCategory" class="form-control" required></select>
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="newProdSku">SKU</label>
+                    <input id="newProdSku" class="form-control" placeholder="RM-004" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="newProdName">Nama Roti / Produk</label>
+                    <input id="newProdName" class="form-control" placeholder="Roti Abon Sapi" required />
+                  </div>
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="newProdPrice">Harga (Rp)</label>
+                    <input id="newProdPrice" type="number" min="0" class="form-control" placeholder="15000" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="newProdStock">Stok Awal</label>
+                    <input id="newProdStock" type="number" min="0" class="form-control" value="20" required />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="newProdImage">URL Foto (Opsional)</label>
+                  <input id="newProdImage" class="form-control" placeholder="/images/menu/rm-001-roti-cokelat.jpg" />
+                </div>
+                <button type="submit" class="btn-pill">Simpan Produk Baru</button>
+              </form>
+            </div>
+
+            <div class="card-box">
+              <h4>Restock Cepat Produk (fn_restock_product)</h4>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>SKU</th>
+                      <th>Produk</th>
+                      <th>Stok</th>
+                      <th>Tambah Stok</th>
+                    </tr>
+                  </thead>
+                  <tbody id="inventoryTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong class="brand-title">BAKERY</strong>
+        <p class="muted-small">Proyek UAS Web Kasir Toko Roti • Node.js + Express + PostgreSQL</p>
+      </div>
+      <div class="muted-small">Freshly Baked Daily</div>
+    </div>
+  </footer>
+
+  <!-- Modal Login -->
+  <div id="loginModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+    <div class="modal-backdrop" data-close-modal="loginModal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="loginModalTitle">Login Kasir / Admin</h3>
+        <button class="modal-close" data-close-modal="loginModal" type="button">&times;</button>
+      </div>
+      <form id="loginForm" class="stack-form">
+        <div class="form-group">
+          <label for="loginEmail">Email</label>
+          <input id="loginEmail" type="email" class="form-control" placeholder="kasir1@bakery.local" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" class="form-control" placeholder="••••••••" required />
+        </div>
+        <div class="demo-creds">
+          <span>Demo Cepat UAS:</span>
+          <button type="button" class="chip-btn" id="fillKasirBtn">Akun Kasir</button>
+          <button type="button" class="chip-btn" id="fillAdminBtn">Akun Admin</button>
+        </div>
+        <button type="submit" class="btn-pill btn-full">Masuk Sistem</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Struk Transaksi -->
+  <div id="receiptModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="receiptTitle">
+    <div class="modal-backdrop" data-close-modal="receiptModal"></div>
+    <div class="modal-card receipt-card">
+      <div class="modal-header">
+        <h3 id="receiptTitle">Struk Pembelian</h3>
+        <button class="modal-close" data-close-modal="receiptModal" type="button">&times;</button>
+      </div>
+      <div id="receiptBody" class="receipt-body"></div>
+      <div class="receipt-actions">
+        <button id="printReceiptBtn" class="btn-outline" type="button">Cetak Struk</button>
+        <button class="btn-pill" data-close-modal="receiptModal" type="button">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
